@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Prime Minister Youth Business & Agriculture Member Search - Admin Edition</title>
+<title>Allowed or Not Allowed Qarz e Hassan</title>
 <link rel="icon" type="image/x-icon" href="https://pmybals.pmyp.gov.pk/KJAssets/images/pmyp-01.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1418,7 +1418,7 @@ td:nth-child(2){
   <div class="login-box">
     <div class="login-header">
       <div class="login-logo">🔐</div>
-      <h2 class="login-title">Prime Minister Youth Business & Agriculture Login</h2>
+      <h2 class="login-title">Allowed or Not Allowed Qarz e Hassan</h2>
       <p class="login-subtitle">Secure Member Search System</p>
     </div>
     <div class="login-body">
@@ -1701,7 +1701,7 @@ td:nth-child(2){
 
   <div class="header">
     <div class="logo">🔍</div>
-    <h1>Prime Minister Youth Business & Agriculture</h1>
+    <h1>Allowed or Not Allowed Qarz e Hassan</h1>
     <p class="subtitle">Advanced Database Search System</p>
   </div>
 
@@ -2595,11 +2595,25 @@ function search(){
       try{
         const start=performance.now();
         const results=[];
+        // Find columns by header name (works whether Cnic is the 1st column or any other)
+        const hdr=(sheetData[0]||[]).map(h=>(h||"").toLowerCase().replace(/[^a-z]/g,""));
+        const findCol=(names,fallback)=>{
+          for(const n of names){const k=hdr.indexOf(n);if(k!==-1)return k;}
+          return fallback;
+        };
+        const cCnic=findCol(["cnic","cnicno","cnicnumber"],0);
+        const cName=findCol(["name","applicantname"],1);
+        const cSanc=findCol(["sanctionno","sanctionnumber","sanction"],2);
+        const cStat=findCol(["status"],3);
         const rows=sheetData.slice(1);
         for(let i=0;i<rows.length;i++){
-          const rowCnic=(rows[i][7]||"").replace(/\D/g,"");
+          const r=rows[i];
+          let hit=(r[cCnic]||"").replace(/\D/g,"")===cnic;
+          if(!hit){ // fallback: CNIC found in any other cell of the row
+            for(let j=0;j<r.length;j++){if((r[j]||"").replace(/\D/g,"")===cnic){hit=true;break;}}
+          }
           // Result order: Cnic, Name, Sanction No, Status
-          if(rowCnic===cnic) results.push([rows[i][7],rows[i][6],rows[i][5],rows[i][8]]);
+          if(hit) results.push([r[cCnic],r[cName],r[cSanc],r[cStat]]);
         }
         const time=Math.round(performance.now()-start);
         btn.disabled=false;btnText.textContent="🔍 Search";
@@ -2694,72 +2708,4 @@ function copyResults(){
 function exportExcel(){
   if(currentResults.length===0){alert('No results to export');return;}
   const ws=XLSX.utils.aoa_to_sheet([['Cnic','Name','Sanction No','Status'],...currentResults]);
-  const wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,'Prime Minister Youth Business & Agriculture Results');
-  XLSX.writeFile(wb,`Apni_Chhat_Mehfooz_Chhat_Search_Results_${Date.now()}.xlsx`);
-}
-function exportPDF(){
-  if(currentResults.length===0){alert('No results to export');return;}
-  const{jsPDF}=window.jspdf;const doc=new jsPDF();
-  doc.setFontSize(18);doc.text('Prime Minister Youth Business & Agriculture Member Search Results',14,20);
-  doc.setFontSize(10);doc.text(`Generated: ${new Date().toLocaleString()}`,14,28);
-  doc.autoTable({head:[['Cnic','Name','Sanction No','Status']],body:currentResults.map(r=>[r[0],r[1],r[2],r[3]]),startY:35,styles:{fontSize:9}});
-  doc.save(`Apni_Chhat_Mehfooz_Chhat_Results_${Date.now()}.pdf`);
-}
-function printResults(){
-  if(currentResults.length===0){alert('No results to print');return;}
-  const w=window.open('','','height=600,width=800');
-  w.document.write('<html><head><title>Prime Minister Youth Business & Agriculture Search Results</title>');
-  w.document.write('<style>body{font-family:Arial;padding:20px;}h2{margin-bottom:10px;color:#003d82;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:12px;}th{background:#003d82;color:#c59d5f;}</style>');
-  w.document.write('</head><body><h2>Prime Minister Youth Business & Agriculture Member Search Results</h2>');
-  w.document.write(`<p>Generated: ${new Date().toLocaleString()}</p>`);
-  w.document.write('<table><thead><tr><th>Cnic</th><th>Name</th><th>Sanction No</th><th>Status</th></tr></thead><tbody>');
-  currentResults.forEach(r=>{w.document.write(`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`);});
-  w.document.write('</tbody></table></body></html>');
-  w.document.close();w.print();
-}
-function shareResults(){
-  if(currentResults.length===0){alert('No results to share');return;}
-  if(navigator.share){navigator.share({title:'Prime Minister Youth Business & Agriculture Search Results',text:`Found ${currentResults.length} record(s) in Prime Minister Youth Business & Agriculture database`}).catch(()=>{});}
-  else{alert('Share feature not supported in this browser');}
-}
-
-// =============================================
-// HELPERS
-// =============================================
-function fillCNIC(cnic){document.getElementById('cnicInput').value=formatCNIC(cnic);}
-function formatCNIC(cnic){
-  let f=cnic;
-  if(f.length>5) f=f.slice(0,5)+"-"+f.slice(5);
-  if(f.length>13) f=f.slice(0,13)+"-"+f.slice(13);
-  return f;
-}
-
-document.getElementById("cnicInput").addEventListener("input",e=>{
-  let v=e.target.value.replace(/\D/g,"").slice(0,13);
-  if(v.length>5) v=v.slice(0,5)+"-"+v.slice(5);
-  if(v.length>13) v=v.slice(0,13)+"-"+v.slice(13);
-  e.target.value=v;
-});
-document.getElementById("cnicInput").addEventListener("keypress",e=>{if(e.key==="Enter")search();});
-document.getElementById("cnicInput").addEventListener("keydown",e=>{
-  if(e.key==="Escape"){
-    if(document.getElementById("resultModal").classList.contains("active")){
-      closeResultPopup();return;
-    }
-    e.target.value="";e.target.focus();
-    document.getElementById("results").innerHTML=`<tr><td colspan="4" class="state"><div class="state-icon">🔍</div><h3>Ready to Search</h3><p>Use any search method above</p></td></tr>`;
-    document.getElementById("resultCount").textContent="Ready to search";
-  }
-});
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape" && document.getElementById("resultModal").classList.contains("active")){
-    closeResultPopup();
-  }
-});
-document.getElementById("resultModal").addEventListener("click",e=>{
-  if(e.target.id==="resultModal") closeResultPopup();
-});
-</script>
-</body>
-</html>
+  const wb=XLSX.uti
